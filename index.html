@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Quiz - Ms Hai</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --secondary-color: #a29bfe;
+            --correct-color: #00D26A;
+            --wrong-color: #FF4757;
+            --bg-color: #f0f2f5;
+            --text-color: #2d3436;
+        }
+
+        /* DYNAMIC THEME: English Learning Theme (Books & Graduation caps) */
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at center, rgba(108, 92, 231, 0.1) 0%, transparent 70%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Ctext x='10' y='40' font-size='20'%3E📚%3C/text%3E%3Ctext x='40' y='70' font-size='20'%3E🎓%3C/text%3E%3C/svg%3E");
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            color: var(--text-color);
+        }
+
+        header {
+            background: white;
+            padding: 10px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 { margin: 0; font-size: 1.2rem; color: var(--primary-color); }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        /* Split-Screen Layout */
+        .panel {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            overflow-y: auto;
+            padding: 25px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            scrollbar-width: thin;
+        }
+
+        /* Left Panel: Reading/Context */
+        .reading-section h3 { color: var(--primary-color); border-bottom: 3px solid var(--secondary-color); display: inline-block; }
+        .glossary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .glossary-table th { background: var(--primary-color); color: white; padding: 12px; }
+        .glossary-table td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+
+        /* Right Panel: Questions */
+        .question-card {
+            background: #f9f9ff;
+            border: 2px solid #edf0f7;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-bottom: 5px solid #e0e0e0;
+            padding: 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            transition: all 0.1s;
+            text-align: left;
+        }
+
+        .option-btn:hover { transform: translateY(-2px); background: #f0f0ff; }
+        .option-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            color: white;
+            border-color: #00b35a;
+            border-bottom-color: #008a45;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color) !important;
+            color: white;
+            border-color: #e83e4d;
+            border-bottom-color: #c0392b;
+            animation: shake 0.4s;
+        }
+
+        .explanation {
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 10px;
+            display: none;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .translation-box {
+            display: none;
+            margin-top: 10px;
+            padding: 15px;
+            background: #f1f2f6;
+            border-radius: 10px;
+            font-style: italic;
+        }
+
+        .btn-translate {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 500px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .submit-all {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #4834d4;
+            margin-top: 20px;
+        }
+
+        .fill-blank {
+            color: var(--primary-color);
+            font-weight: bold;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 0 5px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2>Giáo viên tạo: Ms Hai</h2>
+    <div id="score-display">Đúng: 0 | Sai: 0</div>
+</header>
+
+<div class="main-container">
+    <div class="panel reading-section">
+        <h3>📖 Grammar & Vocabulary Context</h3>
+        <p>Welcome to our English challenge! This test covers important <b>Phrases, Collocations, Word Patterns, and Formations</b>. Understanding these patterns is key to speaking English like a native. Pay attention to how words "stick" together!</p>
+        
+        <button class="btn-translate" onclick="toggleTranslation()">BẢN DỊCH ĐẦY ĐỦ</button>
+        <div id="translation" class="translation-box">
+            Chào mừng các em đến với thử thách Tiếng Anh! Bài kiểm tra này bao gồm các Cụm từ, Cách kết hợp từ, Cấu trúc từ và Cấu tạo từ quan trọng. Hiểu được các quy luật này là chìa khóa để nói tiếng Anh như người bản xứ. Hãy chú ý đến cách các từ kết nối với nhau nhé!
+        </div>
+
+        <h4>Bảng Từ Vựng (Glossary)</h4>
+        <table class="glossary-table">
+            <thead>
+                <tr>
+                    <th>Từ vựng</th>
+                    <th>Loại từ</th>
+                    <th>Nghĩa tiếng Việt</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Collocation</td><td>(n)</td><td>Cách kết hợp từ</td></tr>
+                <tr><td>Impression</td><td>(n)</td><td>Ấn tượng/Sự bắt chước</td></tr>
+                <tr><td>Rehearsal</td><td>(n)</td><td>Buổi tổng duyệt</td></tr>
+                <tr><td>Supposed to</td><td>(v)</td><td>Có nghĩa vụ/Phải làm</td></tr>
+                <tr><td>Variation</td><td>(n)</td><td>Sự biến đổi</td></tr>
+                <tr><td>Professional</td><td>(adj)</td><td>Chuyên nghiệp</td></tr>
+                <tr><td>Amusing</td><td>(adj)</td><td>Vui nhộn, gây cười</td></tr>
+                <tr><td>Instead of</td><td>(prep)</td><td>Thay vì</td></tr>
+                <tr><td>Exitement</td><td>(n)</td><td>Sự hào hứng</td></tr>
+                <tr><td>Currency</td><td>(n)</td><td>Tiền tệ</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel exercises-section">
+        <div id="quiz-container">
+            </div>
+        <button class="submit-all" onclick="showFinalResult()">NỘP BÀI 🚀</button>
+    </div>
+</div>
+
+<div id="result-modal">
+    <div class="modal-content">
+        <h1 id="result-title">Tuyệt vời!</h1>
+        <p style="font-size: 2rem;" id="result-score">0/0</p>
+        <p id="result-feedback"></p>
+        <button class="submit-all" onclick="location.reload()">LÀM LẠI 🔄</button>
+    </div>
+</div>
+
+<audio id="sound-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+<audio id="sound-wrong" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3"></audio>
+
+<script>
+const quizData = [
+    // PHẦN 1
+    {
+        q: "It’s not nice to ____ fun of your classmates.",
+        options: ["do", "make", "get", "have"],
+        correct: 1,
+        explain: "<b>Cấu trúc:</b> 'Make fun of someone' (chế nhạo ai đó). <br><b>Tại sao chọn:</b> Đây là một collocation cố định. 'Do', 'get', 'have' không đi với 'fun of' để tạo nghĩa này."
+    },
+    {
+        q: "Please make yourself ____ home while I prepare some tea.",
+        options: ["in", "to", "at", "on"],
+        correct: 2,
+        explain: "<b>Cấu trúc:</b> 'Make yourself at home' (Cứ tự nhiên như ở nhà). <br><b>Dịch:</b> Vui lòng cứ tự nhiên như ở nhà trong khi tôi pha trà."
+    },
+    {
+        q: "The magician ____ an impression of a famous actor during the show.",
+        options: ["made", "gave", "did", "had"],
+        correct: 0,
+        explain: "<b>Cấu trúc:</b> 'Make an impression of someone' (bắt chước điệu bộ của ai đó). <br><b>Lưu ý:</b> Khác với 'make an impression ON someone' (gây ấn tượng với ai)."
+    },
+    {
+        q: "We had to ____ in a queue for over an hour to get the concert tickets.",
+        options: ["stand", "join", "wait", "Cả A, B, C đều đúng"],
+        correct: 3,
+        explain: "<b>Phân tích:</b> Cả 3 động từ đều đi được với 'in a queue'. 'Stand in a queue' (đứng xếp hàng), 'Join a queue' (gia nhập hàng), 'Wait in a queue' (đợi trong hàng)."
+    },
+    {
+        q: "The little girl laughed ____ at the clown’s performance.",
+        options: ["out loud", "in silence", "deep", "in voice"],
+        correct: 0,
+        explain: "<b>Cụm từ:</b> 'Laugh out loud' (Cười lớn thành tiếng). <br><b>Loại trừ:</b> 'In silence' (trong im lặng) trái ngược với 'laugh'."
+    },
+    {
+        q: "She has a very beautiful ____; she should become a singer.",
+        options: ["sound", "noise", "voice", "opinion"],
+        correct: 2,
+        explain: "<b>Phân tích:</b> 'Voice' là giọng hát/nói của con người. 'Sound' là âm thanh chung, 'Noise' là tiếng ồn."
+    },
+    {
+        q: "Are you going to ____ part in the school play this year?",
+        options: ["have", "take", "be", "play"],
+        correct: 1,
+        explain: "<b>Cấu trúc:</b> 'Take part in' = 'Participate in' (Tham gia vào)."
+    },
+    // PHẦN 2
+    {
+        q: "He apologised ____ being late for the rehearsal.",
+        options: ["to", "about", "for", "with"],
+        correct: 2,
+        explain: "<b>Cấu trúc:</b> 'Apologise (to someone) FOR something/doing something' (Xin lỗi vì việc gì)."
+    },
+    {
+        q: "I really enjoy ____ time with my friends at the party.",
+        options: ["spend", "to spend", "spending", "spent"],
+        correct: 2,
+        explain: "<b>Ngữ pháp:</b> Sau động từ 'Enjoy' luôn là một V-ing."
+    },
+    {
+        q: "You are ____ to be at the meeting by 8 AM sharp.",
+        options: ["supposed", "bound", "deserve", "happy"],
+        correct: 0,
+        explain: "<b>Cấu trúc:</b> 'Be supposed to do something' (Có nhiệm vụ/Phải làm gì theo quy định)."
+    },
+    {
+        q: "She is very talented ____ playing the piano.",
+        options: ["in", "at", "on", "with"],
+        correct: 1,
+        explain: "<b>Cấu trúc:</b> 'Be talented at something' (Có tài năng ở lĩnh vực nào đó)."
+    },
+    {
+        q: "They promised ____ us the results by the end of the day.",
+        options: ["telling", "tell", "to tell", "that tell"],
+        correct: 2,
+        explain: "<b>Cấu trúc:</b> 'Promise to do something' (Hứa làm gì)."
+    },
+    {
+        q: "We decided to go for a walk ____ of watching TV.",
+        options: ["instead", "avoid", "because", "despite"],
+        correct: 0,
+        explain: "<b>Cụm từ:</b> 'Instead of + V-ing' (Thay vì làm gì)."
+    },
+    // PHẦN 3
+    {
+        q: "The movie was so ____ that I fell asleep halfway through.",
+        options: ["boredom", "bore", "boring", "bored"],
+        correct: 2,
+        explain: "<b>Tính từ:</b> 'Boring' (gây nhàm chán - dùng cho vật). 'Bored' (cảm thấy chán - dùng cho người)."
+    },
+    {
+        q: "Taylor Swift is one of the most ____ singers in the world.",
+        options: ["fame", "famous", "famously", "infame"],
+        correct: 1,
+        explain: "<b>Từ loại:</b> Cần một tính từ (adj) đứng trước danh từ 'singers'. Famous (nổi tiếng)."
+    },
+    {
+        q: "There is a lot of ____ in the weather in this region.",
+        options: ["vary", "various", "variation", "varying"],
+        correct: 2,
+        explain: "<b>Từ loại:</b> Sau 'a lot of' cần một danh từ. 'Variation' (sự biến đổi/biến thể)."
+    },
+    {
+        q: "The children were full of ____ before the trip to the zoo.",
+        options: ["excite", "exciting", "excitedly", "excitement"],
+        correct: 3,
+        explain: "<b>Cấu trúc:</b> 'Full of + noun'. 'Excitement' (sự hào hứng) là danh từ."
+    },
+    {
+        q: "He works as a professional ____ in a circus.",
+        options: ["perform", "performer", "performance", "performing"],
+        correct: 1,
+        explain: "<b>Từ loại:</b> Cần danh từ chỉ người sau 'professional'. 'Performer' (người biểu diễn)."
+    },
+    {
+        q: "I don’t find his jokes very ____.",
+        options: ["amuse", "amusing", "amusement", "amused"],
+        correct: 1,
+        explain: "<b>Tính từ:</b> 'Amusing' (vui nhộn/gây cười). Dùng tính từ đuôi -ing để mô tả tính chất của 'jokes'."
+    },
+    {
+        q: "What is the ____ price of gold today?",
+        options: ["current", "currently", "currency", "concurrence"],
+        correct: 0,
+        explain: "<b>Từ loại:</b> Cần tính từ bổ nghĩa cho 'price'. 'Current price' (giá hiện tại)."
+    }
+];
+
+let correctCount = 0;
+let wrongCount = 0;
+
+function initQuiz() {
+    const container = document.getElementById('quiz-container');
+    quizData.forEach((data, index) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.innerHTML = `
+            <strong>Câu ${index + 1}:</strong> ${data.q}
+            <div class="options-grid">
+                ${data.options.map((opt, i) => `
+                    <button class="option-btn" onclick="checkAnswer(this, ${index}, ${i})">${opt}</button>
+                `).join('')}
+            </div>
+            <div id="explain-${index}" class="explanation">
+                <strong>Giải thích từ thạc sĩ Ms Hai:</strong><br>
+                ${data.explain}
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function checkAnswer(btn, qIdx, oIdx) {
+    const parent = btn.parentElement;
+    const buttons = parent.querySelectorAll('.option-btn');
+    const correctIdx = quizData[qIdx].correct;
+    const explanation = document.getElementById(`explain-${qIdx}`);
+
+    if (parent.classList.contains('answered')) return;
+    parent.classList.add('answered');
+
+    if (oIdx === correctIdx) {
+        btn.classList.add('correct');
+        correctCount++;
+        document.getElementById('sound-correct').play();
+        confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
+    } else {
+        btn.classList.add('wrong');
+        buttons[correctIdx].classList.add('correct');
+        wrongCount++;
+        document.getElementById('sound-wrong').play();
+    }
+
+    explanation.style.display = 'block';
+    updateScore();
+}
+
+function updateScore() {
+    document.getElementById('score-display').innerText = `Đúng: ${correctCount} | Sai: ${wrongCount}`;
+}
+
+function toggleTranslation() {
+    const box = document.getElementById('translation');
+    box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+
+function showFinalResult() {
+    const modal = document.getElementById('result-modal');
+    const scoreText = document.getElementById('result-score');
+    const feedback = document.getElementById('result-feedback');
+    const title = document.getElementById('result-title');
+    
+    const total = quizData.length;
+    const percent = (correctCount / total) * 100;
+
+    scoreText.innerText = `${correctCount}/${total}`;
+    
+    if (percent === 100) {
+        title.innerText = "🌟 THIÊN TÀI XUẤT CHÚNG! 🌟";
+        feedback.innerText = "Ms Hai cực kỳ tự hào về em! Kiến thức của em thật hoàn hảo.";
+    } else if (percent >= 70) {
+        title.innerText = "🎉 LÀM TỐT LẮM! 🎉";
+        feedback.innerText = "Em đã nắm rất chắc bài rồi đấy. Chỉ cần cẩn thận một chút nữa thôi!";
+    } else {
+        title.innerText = "💪 CỐ GẮNG LÊN NHÉ! 💪";
+        feedback.innerText = "Đừng nản chí, hãy xem kỹ phần giải thích của Ms Hai để tiến bộ hơn lần sau nhé!";
+    }
+
+    modal.style.display = 'flex';
+    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+}
+
+initQuiz();
+</script>
+
+</body>
+</html>
